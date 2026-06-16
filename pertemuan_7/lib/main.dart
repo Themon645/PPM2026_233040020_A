@@ -320,7 +320,7 @@ class _TambahCatatanPageState extends State<TambahCatatanPage> {
   }
 
   Future<void> _simpan() async {
-    if (!_formKey.currentState!.validate()) return;
+    //if (!_formKey.currentState!.validate()) return;
     setState(() => _menyimpan = true);
 
     try {
@@ -445,20 +445,51 @@ class _DetailCatatanPageState extends State<DetailCatatanPage> {
       arguments: _currentCatatan,
     );
 
-    // Refreshing from API would be better, but we don't have a getById in the module's ApiClient
-    // The module says to just reload from home page via onUpdate.
-    // However, I can implement a quick refresh if I want, or just wait for home to refresh.
-    // Let's assume onUpdate() handles the main list, but we might want to pop here too if we want to see changes.
-    // Or I'll just refresh by calling getAll and finding the item.
-    
     try {
       final list = await ApiClient.instance.getAll();
       final updated = list.firstWhere((element) => element.id == _currentCatatan.id);
       setState(() => _currentCatatan = updated);
       widget.onUpdate();
     } catch (e) {
-      // If error or item not found, just notify update
       widget.onUpdate();
+    }
+  }
+
+  Future<void> _hapus() async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Hapus Catatan'),
+        content: Text('Apakah Anda yakin ingin menghapus catatan "${_currentCatatan.judul}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi != true) return;
+
+    try {
+      await ApiClient.instance.delete(_currentCatatan.id!);
+      if (!mounted) return;
+      widget.onUpdate();
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Catatan "${_currentCatatan.judul}" dihapus')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menghapus: ${e.message}')),
+      );
     }
   }
 
@@ -471,6 +502,10 @@ class _DetailCatatanPageState extends State<DetailCatatanPage> {
           IconButton(
             icon: const Icon(Icons.edit),
             onPressed: _bukaEdit,
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline),
+            onPressed: _hapus,
           ),
         ],
       ),

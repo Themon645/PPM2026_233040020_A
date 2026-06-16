@@ -1,4 +1,7 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   runApp(const MyApp());
@@ -20,8 +23,29 @@ class MyApp extends StatelessWidget {
   }
 }
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  XFile? _imageFile;
+  String _name = 'Hilman Zaldi';
+  String _bio = 'Mahasiswa Teknik Informatika';
+  String _about =
+      'Saya suka belajar hal baru, terutama yang berkaitan dengan teknologi dan pengembangan aplikasi mobile.';
+  String _education = 'Universitas Pasundan — Semester 6\nIPK: 3.75';
+  String _location = 'Bandung, Jawa Barat';
+  String _contact = 'hilman@example.com\n+62 812-3456-78';
+  List<String> _skills = ['Flutter', 'Dart', 'Java', 'Kotlin', 'Firebase'];
+
+  // State untuk Bonus Pengalaman
+  String _expTitle = 'Mobile Developer Intern';
+  String _expDesc =
+      'Bekerja pada proyek aplikasi e-commerce menggunakan Flutter.';
+  XFile? _expImageFile;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +75,30 @@ class ProfilePage extends StatelessWidget {
             const ListTile(leading: Icon(Icons.home), title: Text('Beranda')),
             const ListTile(leading: Icon(Icons.person), title: Text('Profil')),
             ListTile(
+              leading: const Icon(Icons.work),
+              title: const Text('Edit Pengalaman'),
+              onTap: () async {
+                Navigator.pop(context); // Tutup drawer
+                final result = await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => EditExperiencePage(
+                      title: _expTitle,
+                      desc: _expDesc,
+                      image: _expImageFile,
+                    ),
+                  ),
+                );
+                if (result != null) {
+                  setState(() {
+                    _expTitle = result['title'];
+                    _expDesc = result['desc'];
+                    _expImageFile = result['image'];
+                  });
+                }
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.settings),
               title: const Text('Pengaturan'),
               onTap: () {
@@ -58,7 +106,8 @@ class ProfilePage extends StatelessWidget {
                   context: context,
                   builder: (_) => AlertDialog(
                     title: const Text('Pengaturan'),
-                    content: const Text('Halaman pengaturan dalam pengembangan.'),
+                    content:
+                        const Text('Halaman pengaturan dalam pengembangan.'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
@@ -95,16 +144,21 @@ class ProfilePage extends StatelessWidget {
                 CircleAvatar(
                   radius: 50,
                   backgroundColor: Colors.blue,
-                  backgroundImage: const AssetImage('assets/profile.PNG'),
+                  backgroundImage: _imageFile != null
+                      ? (kIsWeb
+                          ? NetworkImage(_imageFile!.path)
+                          : FileImage(File(_imageFile!.path)) as ImageProvider)
+                      : const AssetImage('assets/profile.png'),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'Hilman Zaldi',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                Text(
+                  _name,
+                  style: const TextStyle(
+                      fontSize: 22, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Mahasiswa Teknik Informatika',
+                  _bio,
                   style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
                 ),
               ],
@@ -125,39 +179,88 @@ class ProfilePage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                const _SectionCard(
+                _SectionCard(
                   icon: Icons.info_outline,
                   title: 'Tentang Saya',
-                  content: 'Saya suka belajar hal baru, terutama yang berkaitan '
-                      'dengan teknologi dan pengembangan aplikasi mobile.',
+                  content: _about,
                 ),
-                const _SectionCard(
+                _SectionCard(
                   icon: Icons.school,
                   title: 'Pendidikan',
-                  content: 'Universitas Pasundan — Semester 6\nIPK: 3.75',
+                  content: _education,
                 ),
-                const _SectionCard(
-                  icon: Icons.favorite,
-                  title: 'Hobi & Minat',
-                  content: 'Coding • Membaca • Fotografi • Game',
+                _SectionCard(
+                  icon: Icons.location_on,
+                  title: 'Lokasi',
+                  content: _location,
                 ),
-                const _SectionCard(
+                _SectionCard(
                   icon: Icons.email,
                   title: 'Kontak',
-                  content: 'hilman@example.com\n+62 812-3456-78',
+                  content: _contact,
                 ),
                 _SectionCard(
                   icon: Icons.star,
                   title: 'Skills',
                   contentWidget: Wrap(
                     spacing: 8,
-                    children: const [
-                      Chip(label: Text('Flutter')),
-                      Chip(label: Text('Dart')),
-                      Chip(label: Text('Java')),
-                      Chip(label: Text('Kotlin')),
-                      Chip(label: Text('Firebase')),
-                    ],
+                    children: _skills
+                        .map((skill) => Chip(label: Text(skill)))
+                        .toList(),
+                  ),
+                ),
+                // === BONUS: SECTION PENGALAMAN ===
+                const SizedBox(height: 16),
+                const Text(
+                  'Pengalaman',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  color: Colors.white,
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (_expImageFile != null)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: kIsWeb
+                                ? Image.network(
+                                    _expImageFile!.path,
+                                    width: double.infinity,
+                                    height: 150,
+                                    fit: BoxFit.cover,
+                                  )
+                                : Image.file(
+                                    File(_expImageFile!.path),
+                                    width: double.infinity,
+                                    height: 150,
+                                    fit: BoxFit.cover,
+                                  ),
+                          )
+                        else
+                          Container(
+                            width: double.infinity,
+                            height: 150,
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade200,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Icon(Icons.image,
+                                size: 50, color: Colors.grey),
+                          ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _expTitle,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(_expDesc, style: const TextStyle(height: 1.4)),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 80),
@@ -167,12 +270,37 @@ class ProfilePage extends StatelessWidget {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Edit profil belum tersedia')),
+        onPressed: () async {
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => EditProfilePage(
+                name: _name,
+                bio: _bio,
+                about: _about,
+                education: _education,
+                location: _location,
+                contact: _contact,
+                skills: _skills,
+                image: _imageFile,
+              ),
+            ),
           );
+
+          if (result != null) {
+            setState(() {
+              _name = result['name'];
+              _bio = result['bio'];
+              _about = result['about'];
+              _education = result['education'];
+              _location = result['location'];
+              _contact = result['contact'];
+              _skills = result['skills'];
+              _imageFile = result['image'];
+            });
+          }
         },
-        label: const Text('Edit'),
+        label: const Text('Edit Profil'),
         icon: const Icon(Icons.edit),
       ),
       bottomNavigationBar: NavigationBar(
@@ -617,6 +745,396 @@ class _LayoutDemo extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class EditProfilePage extends StatefulWidget {
+  final String name, bio, about, education, location, contact;
+  final List<String> skills;
+  final XFile? image;
+
+  const EditProfilePage({
+    super.key,
+    required this.name,
+    required this.bio,
+    required this.about,
+    required this.education,
+    required this.location,
+    required this.contact,
+    required this.skills,
+    this.image,
+  });
+
+  @override
+  State<EditProfilePage> createState() => _EditProfilePageState();
+}
+
+class _EditProfilePageState extends State<EditProfilePage> {
+  late TextEditingController _nameCtrl,
+      _bioCtrl,
+      _aboutCtrl,
+      _eduCtrl,
+      _locCtrl,
+      _contactCtrl,
+      _skillsCtrl;
+  XFile? _image;
+  final ImagePicker _picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.name);
+    _bioCtrl = TextEditingController(text: widget.bio);
+    _aboutCtrl = TextEditingController(text: widget.about);
+    _eduCtrl = TextEditingController(text: widget.education);
+    _locCtrl = TextEditingController(text: widget.location);
+    _contactCtrl = TextEditingController(text: widget.contact);
+    _skillsCtrl = TextEditingController(text: widget.skills.join(', '));
+    _image = widget.image;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _bioCtrl.dispose();
+    _aboutCtrl.dispose();
+    _eduCtrl.dispose();
+    _locCtrl.dispose();
+    _contactCtrl.dispose();
+    _skillsCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? selected =
+          await _picker.pickImage(source: source);
+      if (selected != null) {
+        setState(() => _image = selected);
+      }
+    } catch (e) {
+      debugPrint('Error picking image: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengambil gambar: $e')),
+        );
+      }
+    }
+  }
+
+  void _showPicker() {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Galeri'),
+                onTap: () {
+                  _pickImage(ImageSource.gallery);
+                  Navigator.of(context).pop();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Kamera'),
+                onTap: () {
+                  _pickImage(ImageSource.camera);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit Profil')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            Stack(
+              children: [
+                CircleAvatar(
+                  radius: 50,
+                  backgroundColor: Colors.grey.shade300,
+                  backgroundImage: _image != null
+                      ? (kIsWeb
+                          ? NetworkImage(_image!.path)
+                          : FileImage(File(_image!.path)) as ImageProvider)
+                      : const AssetImage('assets/profile.png'),
+                ),
+                Positioned(
+                  bottom: 0,
+                  right: 0,
+                  child: CircleAvatar(
+                    backgroundColor: Colors.blue,
+                    radius: 18,
+                    child: IconButton(
+                      icon: const Icon(Icons.camera_alt,
+                          size: 18, color: Colors.white),
+                      onPressed: _showPicker,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _showPicker,
+              child: const Text('Ganti Foto Profil'),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Nama', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(
+                controller: _bioCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Bio', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(
+                controller: _aboutCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Tentang Saya', border: OutlineInputBorder()),
+                maxLines: 3),
+            const SizedBox(height: 12),
+            TextField(
+                controller: _eduCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Pendidikan', border: OutlineInputBorder()),
+                maxLines: 2),
+            const SizedBox(height: 12),
+            TextField(
+                controller: _locCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Lokasi', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(
+                controller: _contactCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Kontak', border: OutlineInputBorder()),
+                maxLines: 2),
+            const SizedBox(height: 12),
+            TextField(
+                controller: _skillsCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Skills (pisahkan dengan koma)',
+                    border: OutlineInputBorder())),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                ),
+                onPressed: () {
+                  Navigator.pop(context, {
+                    'name': _nameCtrl.text,
+                    'bio': _bioCtrl.text,
+                    'about': _aboutCtrl.text,
+                    'education': _eduCtrl.text,
+                    'location': _locCtrl.text,
+                    'contact': _contactCtrl.text,
+                    'skills': _skillsCtrl.text
+                        .split(',')
+                        .map((e) => e.trim())
+                        .where((e) => e.isNotEmpty)
+                        .toList(),
+                    'image': _image,
+                  });
+                },
+                child: const Text('Simpan Perubahan'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class EditExperiencePage extends StatefulWidget {
+  final String title, desc;
+  final XFile? image;
+
+  const EditExperiencePage({
+    super.key,
+    required this.title,
+    required this.desc,
+    this.image,
+  });
+
+  @override
+  State<EditExperiencePage> createState() => _EditExperiencePageState();
+}
+
+class _EditExperiencePageState extends State<EditExperiencePage> {
+  late TextEditingController _titleCtrl, _descCtrl;
+  XFile? _image;
+  final ImagePicker _picker = ImagePicker();
+
+  @override
+  void initState() {
+    super.initState();
+    _titleCtrl = TextEditingController(text: widget.title);
+    _descCtrl = TextEditingController(text: widget.desc);
+    _image = widget.image;
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _descCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final XFile? selected =
+          await _picker.pickImage(source: source);
+      if (selected != null) {
+        setState(() => _image = selected);
+      }
+    } catch (e) {
+      debugPrint('Error picking image: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal mengambil gambar: $e')),
+        );
+      }
+    }
+  }
+
+  void _showPicker() {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Galeri'),
+                onTap: () {
+                  _pickImage(ImageSource.gallery);
+                  Navigator.of(context).pop();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_camera),
+                title: const Text('Kamera'),
+                onTap: () {
+                  _pickImage(ImageSource.camera);
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Edit Pengalaman')),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          children: [
+            GestureDetector(
+              onTap: _showPicker,
+              child: Container(
+                height: 180,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade200,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.shade400),
+                  image: _image != null
+                      ? DecorationImage(
+                          image: kIsWeb
+                              ? NetworkImage(_image!.path)
+                              : FileImage(File(_image!.path)) as ImageProvider,
+                          fit: BoxFit.cover)
+                      : null,
+                ),
+                child: _image == null
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: const [
+                          Icon(Icons.add_a_photo, size: 50, color: Colors.grey),
+                          SizedBox(height: 8),
+                          Text('Ketuk untuk tambah foto',
+                              style: TextStyle(color: Colors.grey)),
+                        ],
+                      )
+                    : Align(
+                        alignment: Alignment.bottomRight,
+                        child: Container(
+                          margin: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(4),
+                          decoration: const BoxDecoration(
+                            color: Colors.blue,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.edit,
+                              color: Colors.white, size: 20),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Judul Pengalaman',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _descCtrl,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Deskripsi Singkat',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  backgroundColor: Colors.blue,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: () {
+                  Navigator.pop(context, {
+                    'title': _titleCtrl.text,
+                    'desc': _descCtrl.text,
+                    'image': _image,
+                  });
+                },
+                child: const Text('Simpan Pengalaman'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
